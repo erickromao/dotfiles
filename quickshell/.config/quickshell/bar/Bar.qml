@@ -79,6 +79,7 @@ Scope {
       Sound { id: topSound; color: "transparent" }
       Tray { id: trayPill; color: "transparent" }
       GithubPill { id: githubPill; color: "transparent" }
+      Monitors { id: monitorsPill; color: "transparent" }
       Temp { color: "transparent" }
       Battery { color: "transparent" }
 
@@ -259,6 +260,7 @@ Scope {
     root.panelOpen = false;
     clockPill.calOpen = false;
     githubPill.panelOpen = false;
+    monitorsPill.panelOpen = false;
     if (opencodePill.panelOpen && !opencodePill.panelExpanded)
       opencodePill.panelOpen = false;
   }
@@ -298,6 +300,17 @@ Scope {
   }
 
   function closeGithub() { githubPill.panelOpen = false; }
+
+  function toggleMonitors() {
+    if (monitorsPill.panelOpen) {
+      monitorsPill.panelOpen = false;
+      return;
+    }
+    root.closeDockedPanels();
+    monitorsPill.panelOpen = true;
+  }
+
+  function closeMonitors() { monitorsPill.panelOpen = false; }
 
   function toggleVoiceChat() {
     if (!opencodePill.panelOpen) {
