@@ -1,0 +1,37 @@
+#!/bin/sh
+# nd-reclaim: pede ao kernel para mandar ao zram a memória FRIA da sessão do usuário que
+# roda o NavegadorIdle. Não reinicia nem pausa nada: só move páginas pouco usadas para o
+# swap comprimido; o que um jogo voltar a usar é trazido de volta sozinho.
+#
+# Só age quando as duas condições valem:
+#   1. o NavegadorIdle está aberto;
+#   2. a RAM disponível está abaixo de ND_MIN_AVAIL_MB.
+# Chamado pelo nd-reclaim.timer (como root: memory.reclaim só aceita escrita do root).
+#
+# Ajustes (variáveis de ambiente, ou edite os padrões abaixo):
+#   ND_PROC=navegadoridle  ND_MIN_AVAIL_MB=3000  ND_AMOUNT=1G  ND_DRY=1 (só mostra a decisão)
+
+PROC="${ND_PROC:-navegadoridle}"
+MIN_AVAIL_MB="${ND_MIN_AVAIL_MB:-3000}"
+AMOUNT="${ND_AMOUNT:-1G}"
+
+say() { [ -n "$ND_DRY" ] && echo "nd-reclaim: $*"; return 0; }
+
+pid=$(pgrep -x "$PROC" | head -n 1)
+if [ -z "$pid" ]; then say "$PROC fechado: nada a fazer"; exit 0; fi
+
+avail_mb=$(awk '/^MemAvailable:/ { print int($2 / 1024) }' /proc/meminfo)
+if [ "$avail_mb" -ge "$MIN_AVAIL_MB" ]; then
+  say "RAM disponível ${avail_mb} MB >= ${MIN_AVAIL_MB} MB: nada a fazer"
+  exit 0
+fi
+
+uid=$(ps -o uid= -p "$pid" | tr -d ' ')
+file="/sys/fs/cgroup/user.slice/user-${uid}.slice/memory.reclaim"
+if [ ! -e "$file" ]; then say "sem $file (cgroup v2 com memory.reclaim)"; exit 0; fi
+
+say "RAM disponível ${avail_mb} MB < ${MIN_AVAIL_MB} MB: pediria $AMOUNT em $file"
+[ -n "$ND_DRY" ] && exit 0
+# o kernel responde EAGAIN quando acha menos memória fria que o pedido; isso é normal
+printf '%s swappiness=200\n' "$AMOUNT" > "$file" 2>/dev/null
+exit 0

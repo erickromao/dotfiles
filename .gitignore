@@ -1,0 +1,5 @@
+tasks/
+backgrounds/
+__pycache__/
+*.pyc
+fish/.config/fish/fish_variables

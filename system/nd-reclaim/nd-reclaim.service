@@ -1,0 +1,8 @@
+[Unit]
+Description=Manda memória fria do NavegadorIdle para o zram (só com o app aberto e pouca RAM livre)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/nd-reclaim
+Nice=19
+IOSchedulingClass=idle
