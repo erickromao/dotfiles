@@ -1,6 +1,16 @@
-vim.opt.rtp:prepend("/home/toast/opencode-nvim")
+-- Plugin local (não está no vim.pack): só carrega se existir nesta máquina.
+local dir = vim.fn.expand("~/opencode-nvim")
+if vim.fn.isdirectory(dir) == 0 then
+  return
+end
+vim.opt.rtp:prepend(dir)
 
-require("opencode-nvim").setup({
+local ok, opencode = pcall(require, "opencode-nvim")
+if not ok then
+  return
+end
+
+opencode.setup({
   server = { command = "opencode", autostart = true },
   agent = "build", -- agente padrão
   model = { providerID = "opencode-go", id = "deepseek-v1-flash" },
