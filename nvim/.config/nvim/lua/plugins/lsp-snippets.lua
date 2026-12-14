@@ -17,7 +17,11 @@ local on_attach = function(client, bufnr)
   if client.server_capabilities.documentFormattingProvider then
     vim.api.nvim_create_autocmd("BufWritePre", {
       buffer = bufnr,
-      callback = vim.lsp.buf.format,
+      -- Not `callback = vim.lsp.buf.format`: the autocmd's args table would be
+      -- passed as format()'s options and its `id` taken as a client id.
+      callback = function()
+        vim.lsp.buf.format({ bufnr = bufnr })
+      end,
     })
   end
 end
@@ -54,6 +58,13 @@ cmp.setup({
     { name = "path" },
     { name = "buffer" },
   }),
+})
+
+-- Show errors at the end of the line (off by default since Neovim 0.11).
+vim.diagnostic.config({
+  virtual_text = { spacing = 2, prefix = "●" },
+  severity_sort = true,
+  float = { border = "rounded", source = true },
 })
 
 vim.lsp.enable({
@@ -145,11 +156,32 @@ vim.lsp.config("gopls", {
   settings = {
     gopls = {
       semanticTokens = true,
+      staticcheck = true,
       analyses = {
         unusedparams = true,
       },
     },
   },
+})
+
+-- Go: organize imports (add missing, drop unused) before saving; the
+-- on_attach above then formats the file.
+vim.api.nvim_create_autocmd("BufWritePre", {
+  pattern = "*.go",
+  callback = function(args)
+    local client = vim.lsp.get_clients({ bufnr = args.buf, name = "gopls" })[1]
+    if not client then
+      return
+    end
+    local params = vim.lsp.util.make_range_params(0, client.offset_encoding)
+    params.context = { only = { "source.organizeImports" }, diagnostics = {} }
+    local res = client:request_sync("textDocument/codeAction", params, 1000, args.buf)
+    for _, action in ipairs(res and res.result or {}) do
+      if action.edit then
+        vim.lsp.util.apply_workspace_edit(action.edit, client.offset_encoding)
+      end
+    end
+  end,
 })
 
 vim.lsp.config("dartls", {

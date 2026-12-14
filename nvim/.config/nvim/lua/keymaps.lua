@@ -36,6 +36,8 @@ vim.keymap.set("n", "<leader>v", ":lua MiniVisits.select_path()<CR>")
 
 -- mini.pick
 vim.keymap.set('n', "<leader>f", ":Pick files<CR>")
+vim.keymap.set('n', "<leader>/", ":Pick grep_live<CR>", { desc = "Search text in the project" })
+vim.keymap.set('n', "<leader>b", ":Pick buffers<CR>", { desc = "Open buffers" })
 
 -- bafa
 vim.keymap.set('n', '<leader>m', function()
