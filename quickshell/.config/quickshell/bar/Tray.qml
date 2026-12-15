@@ -1,13 +1,19 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.SystemTray
+import Quickshell.Services.UPower
 import QtQuick
 
 Pill {
   id: root
 
+  // nm-applet (network icon) is only wanted on the notebook: the desktop PC
+  // is on a wired connection, so it is hidden when there is no laptop battery.
+  readonly property bool isLaptop: UPower.displayDevice.isLaptopBattery
+  function hidden(item) { return !isLaptop && item.id === "nm-applet"; }
+
   implicitWidth: row.implicitWidth + 20
-  visible: SystemTray.items.values.length > 0
+  visible: SystemTray.items.values.some(i => !hidden(i))
 
   // exposed so the bar can hold keyboard focus while the menu is open
   // (popups can't grab focus themselves) — this is what lets Esc reach it
@@ -48,7 +54,8 @@ Pill {
 
         required property SystemTrayItem modelData
 
-        implicitWidth: 16
+        visible: !root.hidden(modelData)
+        implicitWidth: visible ? 16 : 0
         implicitHeight: 16
 
         Image {
