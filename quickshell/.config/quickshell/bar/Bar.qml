@@ -77,8 +77,42 @@ Scope {
 
       Player { horizontal: true; color: "transparent" }
       Sound { id: topSound; color: "transparent" }
+      // notification history: opens the clock pill's notifications panel
+      Pill {
+        id: notifPill
+        color: "transparent"
+        pillOpen: clockPill.calOpen
+        implicitWidth: bellRow.implicitWidth + 14
+
+        Row {
+          id: bellRow
+          anchors.centerIn: parent
+          spacing: 4
+          Text {
+            text: Notifs.dnd ? "\uf1f6" : "\uf0f3"   // bell-slash / bell
+            font.family: Theme.font
+            font.pixelSize: 13
+            color: clockPill.calOpen || Notifs.historyCount > 0 ? Theme.accent : Theme.text
+          }
+          Text {
+            visible: Notifs.historyCount > 0
+            text: Notifs.historyCount
+            font.family: Theme.font
+            font.bold: true
+            font.pixelSize: 11
+            color: Theme.accent
+          }
+        }
+
+        MouseArea {
+          anchors.fill: parent
+          cursorShape: Qt.PointingHandCursor
+          onClicked: root.toggleNotifPanel()
+        }
+      }
       Tray { id: trayPill; color: "transparent" }
       GithubPill { id: githubPill; color: "transparent" }
+      Monitors { id: monitorsPill; color: "transparent" }
       Temp { color: "transparent" }
       Battery { color: "transparent" }
 
@@ -259,6 +293,7 @@ Scope {
     root.panelOpen = false;
     clockPill.calOpen = false;
     githubPill.panelOpen = false;
+    monitorsPill.panelOpen = false;
     if (opencodePill.panelOpen && !opencodePill.panelExpanded)
       opencodePill.panelOpen = false;
   }
@@ -298,6 +333,17 @@ Scope {
   }
 
   function closeGithub() { githubPill.panelOpen = false; }
+
+  function toggleMonitors() {
+    if (monitorsPill.panelOpen) {
+      monitorsPill.panelOpen = false;
+      return;
+    }
+    root.closeDockedPanels();
+    monitorsPill.panelOpen = true;
+  }
+
+  function closeMonitors() { monitorsPill.panelOpen = false; }
 
   function toggleVoiceChat() {
     if (!opencodePill.panelOpen) {

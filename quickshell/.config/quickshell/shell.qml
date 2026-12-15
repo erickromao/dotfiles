@@ -176,6 +176,22 @@ Scope {
     function repos(): string { return Github.recentRepos.join(","); }
   }
 
+  // monitor panel (layout side / on-off / resolution / Hz):
+  // `qs ipc call monitors toggle`
+  IpcHandler {
+    target: "monitors"
+
+    function toggle() {
+      const m = Hyprland.focusedMonitor;
+      const bar = m ? root.bars[m.name] : null;
+      if (bar) bar.toggleMonitors();
+    }
+
+    function close() {
+      for (const k in root.bars) root.bars[k].closeMonitors();
+    }
+  }
+
   // SUPER+Space — app launcher (replaces wofi --show drun)
   IpcHandler {
     target: "launcher"

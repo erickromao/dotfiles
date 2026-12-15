@@ -347,6 +347,22 @@ kernel to push 1 GB of cold memory to zram via the user slice's `memory.reclaim`
   successful poll only primes the set. `qs ipc call github toggle`
   (`SUPER+SHIFT+G`) opens the focused monitor's panel. The pill shows the open
   PR count, an unread bubble and a green dot while Actions run.
+- `bar/Displays.qml` (singleton) + `bar/Monitors.qml` are the monitor pill in
+  the **top bar, right of the GitHub pill**: a `Tip` + `Catcher` panel with a
+  scaled layout preview and one card per output (on/off, side relative to
+  another active output, resolution chips, refresh-rate chips). State comes
+  from `hyprctl monitors all -j`; every change goes through `bar/monitors.py
+  apply '<json>' [--persist]`, which always sends rules for **all** outputs in
+  one `hyprctl eval` (a rule for just one output makes Hyprland auto-place the
+  outputs without a rule, scrambling the layout) and with `--persist` rewrites
+  the marked block in `hyprland.lua`. Resolution/Hz changes are applied on
+  probation: not persisted, and reverted after 20 s unless **Manter** is
+  clicked. The countdown and the Keep/Revert prompt live in the singleton:
+  the prompt is its own Overlay `PanelWindow` centred on the output that
+  changed, because a prompt only inside the panel was missed (clicking
+  outside closes the panel, and the change then reverted "by itself"). On/off and side changes persist at once; the last active output
+  can't be turned off. `qs ipc call monitors toggle|close` opens/closes the
+  focused monitor's panel.
 - `bar/TypeTest.qml` is the desktop "desk toys" window: a fullscreen
   **Bottom**-layer `PanelWindow` (namespace `quickshell-desk`) shown only while
   the focused monitor's active workspace has no toplevels
@@ -468,9 +484,12 @@ kernel to push 1 GB of cold memory to zram via the user slice's `memory.reclaim`
 - `hyprland.lua` is the single source of truth and uses the Lua config API
   (`hl.env`, `hl.exec_cmd`, `hl.monitor`, `hl.config`, `hl.curve`,
   `hl.animation`, `hl.bind`, …) — keep new settings there, do not create a
-  parallel `hyprland.conf` or a panel-generated lua file. Monitors, look &
-  feel, input, per-leaf animations and autostart all live in it and are
-  **hand-edited**; the panel no longer writes any lua. `HyprSettings`
+  parallel `hyprland.conf` or a panel-generated lua file. Look & feel,
+  input, per-leaf animations and autostart all live in it and are
+  **hand-edited**. The one exception is the monitor block between the
+  `-- >>> monitors` / `-- <<< monitors` markers: the bar's monitor pill
+  (`bar/Monitors.qml`) rewrites exactly those lines (via `bar/monitors.py`,
+  which writes through the stow symlink's realpath) and nothing else. `HyprSettings`
   regex-reads `decoration.rounding` and `general.border_size` from that file
   so the standalone opencode window can match the compositor's window chrome
   (see `hyprWindowRadius`).
